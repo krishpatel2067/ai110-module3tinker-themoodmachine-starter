@@ -61,34 +61,36 @@ SAMPLE_POSTS = [
 TRUE_LABELS = [
     "positive",  # "I love this class so much"
     "negative",  # "Today was a terrible day"
-    "mixed",     # "Feeling tired but kind of hopeful"
-    "neutral",   # "This is fine"
+    "mixed",  # "Feeling tired but kind of hopeful"
+    "neutral",  # "This is fine"
     "positive",  # "So excited for the weekend"
     "negative",  # "I am not happy about this"
 ]
 
-# TODO: Add 5-10 more posts and labels.
-#
-# Requirements:
-#   - For every new post you add to SAMPLE_POSTS, you must add one
-#     matching label to TRUE_LABELS.
-#   - SAMPLE_POSTS and TRUE_LABELS must always have the same length.
-#   - Include a variety of language styles, such as:
-#       * Slang ("lowkey", "highkey", "no cap")
-#       * Emojis (":)", ":(", "🥲", "😂", "💀")
-#       * Sarcasm ("I absolutely love getting stuck in traffic")
-#       * Ambiguous or mixed feelings
-#
-# Tips:
-#   - Try to create some examples that are hard to label even for you.
-#   - Make a note of any examples that you and a friend might disagree on.
-#     Those "edge cases" are interesting to inspect for both the rule based
-#     and ML models.
-#
-# Example of how you might extend the lists:
-#
-# SAMPLE_POSTS.append("Lowkey stressed but kind of proud of myself")
-# TRUE_LABELS.append("mixed")
-#
-# Remember to keep them aligned:
-#   len(SAMPLE_POSTS) == len(TRUE_LABELS)
+SAMPLE_POSTS.append("I absolutely love getting stuck in traffic 🙃")
+TRUE_LABELS.append(
+    "negative"
+)  # sarcasm — "love" is positive word but intent is negative
+
+SAMPLE_POSTS.append("I'm dead 💀 this video got me")
+TRUE_LABELS.append("positive")  # edge case: slang "dead" = laughing hard, not literal
+
+SAMPLE_POSTS.append("not bad at all no cap")
+TRUE_LABELS.append(
+    "positive"
+)  # double negative + slang; rule-based model may flag "bad"
+
+SAMPLE_POSTS.append("woke up. it's monday.")
+TRUE_LABELS.append(
+    "neutral"
+)  # edge case: culturally implies dread but no sentiment words
+
+SAMPLE_POSTS.append("lowkey sad it's over but highkey grateful it happened")
+TRUE_LABELS.append(
+    "mixed"
+)  # explicit contrast; both negative and positive signals present
+
+SAMPLE_POSTS.append("okay... sure... great... 🥲")
+TRUE_LABELS.append(
+    "negative"
+)  # sarcastic resignation; "great" is positive word but tone is not

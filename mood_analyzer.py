@@ -9,9 +9,23 @@ This class starts with very simple logic:
   - Convert that score into a mood label
 """
 
+import re
+import string
 from typing import List, Dict, Tuple, Optional
 
 from dataset import POSITIVE_WORDS, NEGATIVE_WORDS
+
+# Matches text emoticons like :) :-) :( :-( :D :-D  (case-insensitive for :D)
+_EMOTICON_RE = re.compile(r":-?[)D]|:-?\(", re.IGNORECASE)
+
+# Matches unicode emoji characters across the common emoji code-point ranges
+_EMOJI_RE = re.compile(
+    r"[\U0001F600-\U0001F64F"  # emoticons (😂 🥲 etc.)
+    r"\U0001F300-\U0001F5FF"  # misc symbols & pictographs
+    r"\U0001F680-\U0001F6FF"  # transport & map symbols
+    r"\u2600-\u27BF"  # misc symbols (☀ ✨ etc.)
+    r"\U00010000-\U0010FFFF]"  # supplementary plane (💀 etc.)
+)
 
 
 class MoodAnalyzer:
@@ -25,8 +39,12 @@ class MoodAnalyzer:
         negative_words: Optional[List[str]] = None,
     ) -> None:
         # Use the default lists from dataset.py if none are provided.
-        positive_words = positive_words if positive_words is not None else POSITIVE_WORDS
-        negative_words = negative_words if negative_words is not None else NEGATIVE_WORDS
+        positive_words = (
+            positive_words if positive_words is not None else POSITIVE_WORDS
+        )
+        negative_words = (
+            negative_words if negative_words is not None else NEGATIVE_WORDS
+        )
 
         # Store as sets for faster lookup.
         self.positive_words = set(w.lower() for w in positive_words)
@@ -52,8 +70,26 @@ class MoodAnalyzer:
           - Handle simple emojis separately (":)", ":-(", "🥲", "😂")
           - Normalize repeated characters ("soooo" -> "soo")
         """
-        cleaned = text.strip().lower()
-        tokens = cleaned.split()
+        text = text.strip()
+
+        # 1. Pull out emoticons and unicode emojis as standalone tokens
+        #    before punctuation removal destroys them.
+        emoticon_tokens = _EMOTICON_RE.findall(text)
+        emoji_tokens = _EMOJI_RE.findall(text)
+        text = _EMOTICON_RE.sub(" ", text)
+        text = _EMOJI_RE.sub(" ", text)
+
+        # 2. Lowercase the remaining text.
+        text = text.lower()
+
+        # 3. Collapse repeated characters: "soooo" -> "soo", "!!!" -> "!!"
+        text = re.sub(r"(.)\1{2,}", r"\1\1", text)
+
+        # 4. Strip ASCII punctuation from words.
+        text = text.translate(str.maketrans("", "", string.punctuation))
+
+        # 5. Split on whitespace and append the extracted emoji/emoticon tokens.
+        tokens = text.split() + emoticon_tokens + emoji_tokens
 
         return tokens
 
@@ -75,6 +111,15 @@ class MoodAnalyzer:
           - Give some words higher weights than others (for example "hate" < "annoyed")
           - Treat emojis or slang (":)", "lol", "💀") as strong signals
         """
+        score = 0
+        tokens = self.preprocess(text)
+
+        for t in tokens:
+            if t in self.positive_words:
+                score += 1
+            elif t in self.negative_words:
+                score -= 1
+
         # TODO: Implement this method.
         #   1. Call self.preprocess(text) to get tokens.
         #   2. Loop over the tokens.
@@ -83,7 +128,7 @@ class MoodAnalyzer:
         #
         # Hint: if you implement negation, you may want to look at pairs of tokens,
         # like ("not", "happy") or ("never", "fun").
-        pass
+        return score
 
     # ---------------------------------------------------------------------
     # Label prediction
